@@ -47,6 +47,52 @@ pub enum ThemeChoice {
     System,
 }
 
+/// What the panels are made of and which built-in colours go with them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InterfaceStyle {
+    /// Panels that blur and bend a coloured backdrop.
+    #[default]
+    Liquid,
+    /// The same backdrop under plain translucent panels.
+    Matte,
+    /// Solid rounded panels on black, with blue controls.
+    Classic,
+    /// Everything black, panels told apart by a thin line.
+    Black,
+}
+
+impl InterfaceStyle {
+    pub const ALL: [Self; 4] = [Self::Liquid, Self::Matte, Self::Classic, Self::Black];
+
+    /// Whether the window is a plain colour with solid panels on it.
+    pub fn flat(self) -> bool {
+        matches!(self, Self::Classic | Self::Black)
+    }
+
+    /// Its own colours, used unless a theme file replaces them.
+    pub fn palette(self, dark: bool) -> crate::theme::Palette {
+        use crate::theme::Palette;
+        match (self, dark) {
+            (Self::Liquid | Self::Matte, true) => Palette::dark(),
+            (Self::Liquid | Self::Matte, false) => Palette::light(),
+            (Self::Classic, true) => Palette::classic_dark(),
+            (Self::Classic | Self::Black, false) => Palette::classic_light(),
+            (Self::Black, true) => Palette::black(),
+        }
+    }
+
+    pub fn label(self, locale: crate::i18n::Locale) -> std::borrow::Cow<'static, str> {
+        use crate::i18n::pgettext;
+        match self {
+            Self::Liquid => pgettext(locale, "interface style", "Liquid glass"),
+            Self::Matte => pgettext(locale, "interface style", "Matte"),
+            Self::Classic => pgettext(locale, "interface style", "Classic"),
+            Self::Black => pgettext(locale, "interface style", "Black"),
+        }
+    }
+}
+
 /// How the tray icon is drawn on Linux and Windows: in colour, or white or
 /// black to match the panel. The macOS menu bar always gets the template
 /// image, which it draws black or white to match itself.
@@ -292,6 +338,8 @@ pub struct Settings {
     /// `spotify:local:` songs play from; `None` plays none.
     pub local_files_folder: Option<String>,
     pub theme: ThemeChoice,
+    /// Liquid glass, or one of the plainer looks.
+    pub interface: InterfaceStyle,
     /// The interface language; older files without it follow the system.
     pub language: LanguageChoice,
     /// Filename selected from the local themes directory.
@@ -517,6 +565,7 @@ impl Default for Settings {
             audio_cache: true,
             audio_cache_mb: 1024,
             theme: ThemeChoice::System,
+            interface: InterfaceStyle::Liquid,
             language: LanguageChoice::System,
             custom_theme: None,
             custom_theme_cache: None,

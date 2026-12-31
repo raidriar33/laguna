@@ -1765,6 +1765,22 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     }
                 }
             }
+            // The looks beside liquid glass, with the queue open.
+            "matte" | "classic" | "classic-light" | "black" => {
+                use crate::settings::{InterfaceStyle, ThemeChoice};
+                app.settings.interface = match show.unwrap_or_default() {
+                    "matte" => InterfaceStyle::Matte,
+                    "black" => InterfaceStyle::Black,
+                    _ => InterfaceStyle::Classic,
+                };
+                app.settings.theme = if show == Some("classic-light") {
+                    ThemeChoice::Light
+                } else {
+                    ThemeChoice::Dark
+                };
+                app.show_queue_panel = true;
+                app.actions.push(Action::SettingsChanged);
+            }
             "light" => {
                 app.settings.theme = crate::settings::ThemeChoice::Light;
                 app.actions.push(Action::SettingsChanged);
@@ -14726,6 +14742,46 @@ mod tests {
                 assert!(!tints.contains(&app.palette.text), "{place} in {theme}");
                 app.backend.shutdown();
             }
+        }
+    }
+
+    /// Only liquid glass runs shaders; the other looks are plain shapes,
+    /// in their own colours, on every kind of page.
+    #[test]
+    fn each_interface_style_paints_its_own_panels_and_colours() {
+        use crate::settings::{InterfaceStyle, ThemeChoice};
+        for style in InterfaceStyle::ALL {
+            let (ctx, mut app) = accessible_app(&format!("interface-{style:?}"));
+            app.settings.interface = style;
+            app.settings.theme = ThemeChoice::Light;
+            app.show_queue_panel = true;
+            app.actions.push(Action::SettingsChanged);
+            for page in [Page::Home, Page::Playlist("pl1".into()), Page::Settings] {
+                app.open(page);
+                let mut callbacks = 0;
+                for _ in 0..3 {
+                    let mut output = ctx.run_ui(
+                        egui::RawInput {
+                            screen_rect: Some(egui::Rect::from_min_size(
+                                egui::Pos2::ZERO,
+                                egui::vec2(1280.0, 800.0),
+                            )),
+                            ..Default::default()
+                        },
+                        |ui| app.frame_ui(ui),
+                    );
+                    output.textures_delta.clear();
+                    callbacks = output
+                        .shapes
+                        .iter()
+                        .filter(|shape| matches!(shape.shape, egui::Shape::Callback(_)))
+                        .count();
+                }
+                assert_eq!(callbacks > 0, style == InterfaceStyle::Liquid, "{style:?}");
+            }
+            // Black is dark whatever the theme says.
+            assert_eq!(app.palette, style.palette(style == InterfaceStyle::Black));
+            app.backend.shutdown();
         }
     }
 

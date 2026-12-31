@@ -75,8 +75,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             glass.tint = Color32::from_rgba_unmultiplied(r, g, b, if palette.dark { 108 } else { 140 });
             glass.bend = 22.0;
             glass.shadow *= 1.25;
-            glass.paint(ui, bar);
-            let _covered = ui.interact(bar, ui.scope_id().with("player-bar-glass"), Sense::click());
+            // The flat looks have a plain strip from edge to edge.
+            let flat = crate::glass::style(ui.ctx()).flat();
+            let covered = if flat {
+                Rect::from_min_max(
+                    pos2(window.left(), window.bottom() - theme::PLAYER_BAR_HEIGHT),
+                    window.max,
+                )
+            } else {
+                bar
+            };
+            if flat {
+                let painter = ui.ctx().layer_painter(ui.layer_id());
+                painter.rect_filled(covered, 0.0, palette.window);
+            } else {
+                glass.paint(ui, bar);
+            }
+            let _covered = ui.interact(covered, ui.scope_id().with("player-bar-glass"), Sense::click());
             // Inside the round corners.
             if visualizer(app, ui, behind.shrink2(vec2(20.0, 1.0)), now.as_ref()) {
                 theme::visualiser_frame(ui.ctx(), app.visualiser_fps());

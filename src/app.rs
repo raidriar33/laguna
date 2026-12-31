@@ -21,7 +21,7 @@ use crate::model::QueueTab;
 use crate::model::*;
 use crate::paths::AppDirs;
 use crate::player::{EngineConfig, LoadSpec, LocalState, Playback, PlayerCommand, RepeatMode};
-use crate::settings::{CachedRootlist, SessionState, Settings, ThemeChoice};
+use crate::settings::{CachedRootlist, InterfaceStyle, SessionState, Settings, ThemeChoice};
 use crate::single_instance::ControlCommand;
 use crate::theme::{self, Palette};
 use crate::util;
@@ -6656,6 +6656,9 @@ impl App {
                 egui::ThemePreference::Light
             };
         }
+        if self.settings.interface == InterfaceStyle::Black {
+            return egui::ThemePreference::Dark;
+        }
         match self.settings.theme {
             ThemeChoice::Dark => egui::ThemePreference::Dark,
             ThemeChoice::Light => egui::ThemePreference::Light,
@@ -6682,14 +6685,14 @@ impl App {
             }
         }
         let dark = ctx.theme() == egui::Theme::Dark;
-        let palette = self.custom_palette(dark).unwrap_or_else(|| {
-            if dark {
-                Palette::dark()
-            } else {
-                Palette::light()
-            }
-        });
-        if self.applied_dark != Some(dark) || self.palette != palette {
+        let interface = self.settings.interface;
+        let palette = self
+            .custom_palette(dark)
+            .unwrap_or_else(|| interface.palette(dark));
+        if self.applied_dark != Some(dark)
+            || self.palette != palette
+            || crate::glass::style(ctx) != interface
+        {
             // The first colours need no reveal, and the mini player's window
             // is drawn by its skin.
             if self.reveal_theme_changes
@@ -6703,6 +6706,7 @@ impl App {
                 }
             }
             self.palette = palette;
+            crate::glass::set_style(ctx, interface);
             theme::apply(ctx, &self.palette);
             crate::motion::apply(ctx, self.motion.reduced());
             self.applied_dark = Some(dark);

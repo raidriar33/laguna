@@ -87,6 +87,41 @@ impl Palette {
         }
     }
 
+    /// Neutral greys on black with blue controls, for the Classic look.
+    pub fn classic_dark() -> Self {
+        Self {
+            window: Color32::BLACK,
+            panel: Color32::from_rgb(0x12, 0x12, 0x12),
+            text: Color32::WHITE,
+            secondary: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            dim: Color32::from_rgb(0x93, 0x93, 0x93),
+            accent: Color32::from_rgb(0x3d, 0x91, 0xff),
+            accent_hover: Color32::from_rgb(0x68, 0xab, 0xff),
+            on_accent: Color32::BLACK,
+            overlay: Color32::from_rgb(0x28, 0x28, 0x28),
+            ..Self::dark()
+        }
+    }
+
+    pub fn classic_light() -> Self {
+        Self {
+            window: Color32::from_rgb(0xe9, 0xeb, 0xee),
+            accent: Color32::from_rgb(0x14, 0x66, 0xd9),
+            accent_hover: Color32::from_rgb(0x0f, 0x52, 0xb0),
+            ..Self::light()
+        }
+    }
+
+    /// The Classic colours with black panels, for the Black look.
+    pub fn black() -> Self {
+        Self {
+            panel: Color32::BLACK,
+            outline: Color32::from_rgba_premultiplied(42, 42, 42, 42),
+            overlay: Color32::from_rgb(0x16, 0x16, 0x16),
+            ..Self::classic_dark()
+        }
+    }
+
     /// The hover fill of a disc filled with `text`, such as the play button.
     /// On a dark palette it is `text` a quarter brighter in linear light,
     /// capped at full brightness: the built-in dark text becomes white, and a

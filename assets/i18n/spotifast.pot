@@ -2683,6 +2683,28 @@ msgctxt "theme"
 msgid "Light"
 msgstr ""
 
+msgid "Interface style"
+msgstr ""
+
+msgid "What panels are made of. Classic and Black are flat and use the least graphics power."
+msgstr ""
+
+msgctxt "interface style"
+msgid "Liquid glass"
+msgstr ""
+
+msgctxt "interface style"
+msgid "Matte"
+msgstr ""
+
+msgctxt "interface style"
+msgid "Classic"
+msgstr ""
+
+msgctxt "interface style"
+msgid "Black"
+msgstr ""
+
 #: src/settings.rs:174
 msgid "Follow system"
 msgstr ""

@@ -14,12 +14,29 @@ use eframe::egui_glow::{self, ShaderVersion};
 use eframe::glow::{self, HasContext as _};
 use egui::{Color32, Pos2, Rect, Shape};
 
+use crate::settings::InterfaceStyle;
+
 /// Room around a panel for its shadow, in points.
 const SHADOW: f32 = 26.0;
+
+/// The corners of a panel in the flat looks, in points.
+pub const FLAT_RADIUS: f32 = 8.0;
+/// How solid a matte panel is at least, so text under one does not disturb.
+const MATTE_ALPHA: u8 = 214;
 
 /// Set once this computer's OpenGL turned the shaders down; panels are then
 /// plain translucent cards.
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+
+/// The look the panels of `ctx` are painted in, Liquid until one is set.
+pub fn style(ctx: &egui::Context) -> InterfaceStyle {
+    ctx.data(|data| data.get_temp(egui::Id::unique("interface-style")))
+        .unwrap_or_default()
+}
+
+pub fn set_style(ctx: &egui::Context, style: InterfaceStyle) {
+    ctx.data_mut(|data| data.insert_temp(egui::Id::unique("interface-style"), style));
+}
 
 /// How one panel looks.
 #[derive(Clone, Copy, Debug)]
@@ -32,6 +49,9 @@ pub struct Glass {
     pub bend: f32,
     /// The strength of the shadow under the panel, from 0 to 1.
     pub shadow: f32,
+    /// What fills the panel in the looks without glass, and its edge.
+    pub solid: Color32,
+    pub outline: Color32,
     /// How visible the whole panel is, for fades.
     pub opacity: f32,
 }
@@ -49,6 +69,8 @@ impl Glass {
             tint,
             bend: 16.0,
             shadow: if palette.dark { 0.28 } else { 0.18 },
+            solid: palette.panel,
+            outline: palette.outline,
             opacity: 1.0,
         }
     }
@@ -63,6 +85,11 @@ impl Glass {
         self
     }
 
+    pub fn solid(mut self, solid: Color32) -> Self {
+        self.solid = solid;
+        self
+    }
+
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = opacity;
         self
@@ -73,6 +100,27 @@ impl Glass {
     pub fn shape(self, ctx: &egui::Context, rect: Rect) -> Shape {
         if rect.width() < 2.0 || rect.height() < 2.0 {
             return Shape::Noop;
+        }
+        let plain = |radius: f32, fill: Color32, edge: Color32| {
+            Shape::Rect(egui::epaint::RectShape::new(
+                rect,
+                radius,
+                fill.gamma_multiply(self.opacity),
+                egui::Stroke::new(1.0, edge.gamma_multiply(self.opacity)),
+                egui::StrokeKind::Inside,
+            ))
+        };
+        match style(ctx) {
+            InterfaceStyle::Liquid => {}
+            InterfaceStyle::Matte => {
+                let [r, g, b, a] = self.tint.to_srgba_unmultiplied();
+                let fill = Color32::from_rgba_unmultiplied(r, g, b, a.max(MATTE_ALPHA));
+                return plain(self.radius.min(14.0), fill, self.outline);
+            }
+            InterfaceStyle::Classic => {
+                return plain(FLAT_RADIUS, self.solid, Color32::TRANSPARENT);
+            }
+            InterfaceStyle::Black => return plain(FLAT_RADIUS, self.solid, self.outline),
         }
         if UNAVAILABLE.load(Ordering::Relaxed) {
             let [r, g, b, a] = self.tint.to_srgba_unmultiplied();

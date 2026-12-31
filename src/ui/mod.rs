@@ -30,7 +30,7 @@ mod update;
 pub mod widgets;
 pub mod winamp;
 
-use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, vec2};
+use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, pos2, vec2};
 
 use crate::api::models::pick_image;
 use crate::app::App;
@@ -357,6 +357,9 @@ pub(crate) fn backdrop(app: &mut App, ui: &egui::Ui) {
     let rect = ui.ctx().content_rect();
     let painter = ui.ctx().layer_painter(ui.layer_id());
     painter.rect_filled(rect, 0.0, palette.window);
+    if crate::glass::style(ui.ctx()).flat() {
+        return;
+    }
     let art = app
         .settings
         .accent_from_art
@@ -535,6 +538,22 @@ pub(crate) fn panel_glass(
     ui.multiply_opacity(shown);
 }
 
+/// The solid panel the page stands on in the flat looks: what is left of
+/// `column` under the top bar and above the player bar.
+fn page_card(ctx: &Context, column: Rect) -> Rect {
+    let window = ctx.content_rect();
+    Rect::from_min_max(
+        pos2(
+            column.left().max(window.left() + GLASS_GAP),
+            column.top() + theme::top_bar_height() + theme::titlebar_inset(ctx),
+        ),
+        pos2(
+            column.right().min(window.right() - GLASS_GAP),
+            window.bottom() - theme::PLAYER_BAR_HEIGHT,
+        ),
+    )
+}
+
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tint = page_tint(app);
@@ -559,7 +578,40 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
+            let wash = header_wash(&palette, overview, tint).filter(|_| !countdown);
+            let style = crate::glass::style(ui.ctx());
+            let card = style.flat().then(|| page_card(ui.ctx(), rect));
+            if let Some(card) = card {
+                let radius = crate::glass::FLAT_RADIUS;
+                ui.painter().rect_filled(card, 0.0, palette.panel);
+                if let Some((top, bottom)) = wash {
+                    ui.scope(|ui| {
+                        ui.set_clip_rect(card);
+                        widgets::paint_vertical_gradient(
+                            ui,
+                            header_rect(card, scrolled),
+                            top,
+                            bottom,
+                        );
+                    });
+                }
+                // The window's colour around it rounds the corners.
+                let painter = ui.ctx().layer_painter(ui.layer_id());
+                painter.rect_stroke(
+                    card,
+                    radius,
+                    Stroke::new(radius, palette.window),
+                    egui::StrokeKind::Outside,
+                );
+                if style == crate::settings::InterfaceStyle::Black {
+                    painter.rect_stroke(
+                        card,
+                        radius,
+                        Stroke::new(1.0, palette.outline),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            } else if let Some((top, bottom)) = wash {
                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
             }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
@@ -568,6 +620,10 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
             topbar::show(app, ui);
+            if let Some(card) = card {
+                // The scroll bar stays on the card.
+                ui.set_max_width(card.right() - ui.max_rect().left());
+            }
             // One banner at a time: a song that will not play matters more
             // than a slow app, which waits its turn.
             if app.dialog.is_none() && page != Page::Settings {
@@ -1030,6 +1086,7 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                     });
                 let glass = crate::glass::Glass::panel(&palette)
                     .radius(18.0)
+                    .solid(palette.overlay)
                     .opacity(toast_opacity(age))
                     .shape(ui.ctx(), shown.response.rect);
                 ui.painter().set(behind, glass);

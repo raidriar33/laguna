@@ -1,6 +1,6 @@
 //! The Settings page.
 
-use egui::{Align, CornerRadius, Frame, Layout, Margin, Stroke, Vec2, vec2};
+use egui::{Align, CornerRadius, Frame, Layout, Margin, Sense, Stroke, Vec2, vec2};
 
 use crate::api::models::pick_image;
 use crate::app::App;
@@ -190,6 +190,172 @@ fn filtered_row_sized(
             control,
         );
     }
+}
+
+const STYLE_CARD: Vec2 = Vec2::new(104.0, 66.0);
+const STYLE_GAP: f32 = 8.0;
+const STYLE_LABEL: f32 = 22.0;
+
+fn style_picker_width(columns: usize) -> f32 {
+    columns as f32 * (STYLE_CARD.x + STYLE_GAP) - STYLE_GAP
+}
+
+/// A small picture of the window in each interface style, to pick one by.
+/// Returns whether another was picked.
+fn style_picker(app: &mut App, ui: &mut egui::Ui, title: &str) -> bool {
+    use crate::settings::InterfaceStyle;
+    let palette = app.palette;
+    let columns = if ui.available_width() >= style_picker_width(4) {
+        4
+    } else {
+        2
+    };
+    let rows = InterfaceStyle::ALL.len().div_ceil(columns);
+    let cell = STYLE_CARD + vec2(STYLE_GAP, STYLE_LABEL + STYLE_GAP);
+    let (grid, whole) = ui.allocate_exact_size(
+        vec2(
+            style_picker_width(columns),
+            rows as f32 * cell.y - STYLE_GAP,
+        ),
+        Sense::hover(),
+    );
+    let mut changed = false;
+    for (index, style) in InterfaceStyle::ALL.into_iter().enumerate() {
+        let at = vec2((index % columns) as f32, (index / columns) as f32);
+        let card = egui::Rect::from_min_size(grid.min + at * cell, STYLE_CARD);
+        let label = style.label(app.locale);
+        let chosen = app.settings.interface == style;
+        let response = ui
+            .interact(
+                egui::Rect::from_min_max(card.min, card.max + vec2(0.0, STYLE_LABEL)),
+                whole.id.with(index),
+                Sense::click(),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(
+                egui::Role::RadioButton,
+                ui.is_enabled(),
+                chosen,
+                format!("{title}: {label}"),
+            )
+        });
+        style_preview(ui, card, style, palette.dark);
+        let edge = if chosen {
+            palette.accent
+        } else if response.hovered() {
+            palette.secondary
+        } else {
+            palette.outline
+        };
+        ui.painter().rect_stroke(
+            card,
+            8.0,
+            egui::Stroke::new(if chosen { 2.0 } else { 1.0 }, edge),
+            egui::StrokeKind::Inside,
+        );
+        ui.painter().text(
+            egui::pos2(card.center().x, card.bottom() + STYLE_LABEL / 2.0 + 1.0),
+            egui::Align2::CENTER_CENTER,
+            label,
+            theme::medium(12.5),
+            if chosen { palette.text } else { palette.secondary },
+        );
+        theme::focus_ring(ui, &response);
+        if response.clicked() && !chosen {
+            app.settings.interface = style;
+            changed = true;
+        }
+    }
+    changed
+}
+
+fn style_preview(
+    ui: &egui::Ui,
+    card: egui::Rect,
+    style: crate::settings::InterfaceStyle,
+    dark: bool,
+) {
+    use crate::settings::InterfaceStyle;
+    use egui::{Color32, Stroke, StrokeKind};
+    let dark = dark || style == InterfaceStyle::Black;
+    let look = style.palette(dark);
+    let painter = ui.painter().with_clip_rect(card.intersect(ui.clip_rect()));
+    painter.rect_filled(card, 8.0, look.window);
+    if !style.flat() {
+        let glow = if dark { 0.5 } else { 0.3 };
+        for (x, y, color) in [
+            (0.22, 0.3, look.accent),
+            (0.82, 0.62, Color32::from_rgb(0x7a, 0x4c, 0xf0)),
+        ] {
+            let center = card.min + card.size() * vec2(x, y);
+            for ring in 1..=7 {
+                painter.circle_filled(
+                    center,
+                    ring as f32 * 4.0,
+                    color.gamma_multiply(glow / 6.0),
+                );
+            }
+        }
+    }
+    let (fill, edge) = match style {
+        InterfaceStyle::Liquid => (
+            look.panel.gamma_multiply(0.3),
+            Color32::from_white_alpha(if dark { 90 } else { 220 }),
+        ),
+        InterfaceStyle::Matte => (look.panel.gamma_multiply(0.84), look.outline),
+        InterfaceStyle::Classic => (look.panel, Color32::TRANSPARENT),
+        InterfaceStyle::Black => (look.panel, look.outline),
+    };
+    let panel = |rect: egui::Rect| {
+        painter.rect(
+            rect,
+            if style.flat() { 3.0 } else { 5.0 },
+            fill,
+            Stroke::new(1.0, edge),
+            StrokeKind::Inside,
+        );
+    };
+    let inner = card.shrink(6.0);
+    let foot = inner.bottom() - 13.0;
+    panel(egui::Rect::from_min_max(
+        inner.min,
+        egui::pos2(inner.left() + 25.0, foot - 4.0),
+    ));
+    if style.flat() {
+        panel(egui::Rect::from_min_max(
+            egui::pos2(inner.left() + 29.0, inner.top()),
+            egui::pos2(inner.right(), foot - 4.0),
+        ));
+    } else {
+        panel(egui::Rect::from_min_max(
+            egui::pos2(inner.left(), foot),
+            inner.max,
+        ));
+    }
+    for (line, width) in [(0.0, 34.0), (1.0, 48.0), (2.0, 41.0)] {
+        painter.rect_filled(
+            egui::Rect::from_min_size(
+                egui::pos2(inner.left() + 35.0, inner.top() + 7.0 + line * 8.0),
+                vec2(width, 3.0),
+            ),
+            1.5,
+            if line == 0.0 { look.text } else { look.dim },
+        );
+        painter.rect_filled(
+            egui::Rect::from_min_size(
+                egui::pos2(inner.left() + 5.0, inner.top() + 7.0 + line * 8.0),
+                vec2(14.0, 3.0),
+            ),
+            1.5,
+            look.secondary,
+        );
+    }
+    painter.circle_filled(
+        egui::pos2(card.center().x, foot + 6.5),
+        4.0,
+        look.accent,
+    );
 }
 
 /// Fills a settings slider's rail up to the handle with the accent. The
@@ -1199,6 +1365,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
 
     let appearance = gettext(locale, "Appearance");
+    let interface = gettext(locale, "Interface style");
     let theme_title = gettext(locale, "Theme");
     let theme_guide = gettext(locale, "How to make a theme");
     let themes_folder = gettext(locale, "Open themes folder");
@@ -1325,6 +1492,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ),
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
+        RowText::new(
+            interface.clone(),
+            gettext(
+                locale,
+                "What panels are made of. Classic and Black are flat and use the least graphics power.",
+            ),
+        ),
     ];
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
@@ -1332,6 +1506,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if section_matches(&needle, &appearance, &appearance_rows) {
         any_visible = true;
         section(ui, &palette, &appearance, |ui| {
+            filtered_row_sized(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[13],
+                style_picker_width(4),
+                |ui| changed |= style_picker(app, ui, &interface),
+            );
             // Wide enough for the theme's two buttons side by side.
             let theme_buttons_width = theme::soft_button_width(ui, &theme_guide)
                 + theme::soft_button_width(ui, &themes_folder)

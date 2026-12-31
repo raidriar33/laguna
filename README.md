@@ -14,7 +14,7 @@ Real GPU refraction, no browser engine. For Windows 11.</p>
   <a href="#getting-started">Getting started</a>
 </p>
 
-> **Early version (0.1.1).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
+> **Early version (0.2.0).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
 
 > Laguna is an unofficial, independent project. It is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.
 
@@ -26,13 +26,19 @@ Real GPU refraction, no browser engine. For Windows 11.</p>
 
 The screenshots show demo data.
 
+<p align="center"><img src="media/classic.png" alt="The Classic look: flat dark panels and blue controls" width="860"></p>
+
+The Classic look.
+
 ## Features
 
 - **Liquid glass.** Panels blur what is under them, bend it at the edges and catch the light. It is a custom OpenGL shader.
+- **Four looks.** Liquid glass, Matte, a flat Classic with blue controls, or Black. Settings → Appearance → Interface style.
 - **Colour from the cover.** The backdrop follows the playing song and fades softly to the next one.
 - **Your music.** Playlists, liked songs, albums, artists, podcasts, search, queue and lyrics.
 - **Full controls.** Play, pause, seek, skip, volume, shuffle, repeat, media keys and Spotify Connect devices.
 - **Quiet when idle.** Laguna paints only when something changes.
+- **Updates itself.** Laguna checks this page once a day, downloads a signed new version and installs it at the next start. You can turn it off in Settings.
 - **Languages.** English, Ukrainian, Russian and more; Laguna follows Windows, or choose in Settings.
 - **Command line.** `Laguna.exe play-pause`, `next`, `volume 30`, `now-playing` and more; see `Laguna.exe --help`.
 

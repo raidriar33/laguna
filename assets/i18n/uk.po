@@ -2844,6 +2844,28 @@ msgctxt "theme"
 msgid "Light"
 msgstr "Світла"
 
+msgid "Interface style"
+msgstr "Вигляд інтерфейсу"
+
+msgid "What panels are made of. Classic and Black are flat and use the least graphics power."
+msgstr "З чого зроблено панелі. Класичний і чорний вигляд пласкі й найменше навантажують відеокарту."
+
+msgctxt "interface style"
+msgid "Liquid glass"
+msgstr "Рідке скло"
+
+msgctxt "interface style"
+msgid "Matte"
+msgstr "Матовий"
+
+msgctxt "interface style"
+msgid "Classic"
+msgstr "Класичний"
+
+msgctxt "interface style"
+msgid "Black"
+msgstr "Чорний"
+
 #: src/settings.rs:174
 msgid "Follow system"
 msgstr "Як у системі"

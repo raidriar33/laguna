@@ -628,6 +628,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                 palette.overlay.b(),
                 176,
             );
+            glass.solid = palette.overlay;
             let shape = glass.shape(ui.ctx(), shown.response.rect);
             ui.painter().set(behind, shape);
         });

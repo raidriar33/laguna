@@ -32,9 +32,8 @@ use std::sync::Mutex;
 /// The version this build is.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Laguna never updates itself: the releases this module knows are those of
-/// Spotifast, the project it is based on, and would replace it.
-pub const ENABLED: bool = false;
+/// Only the Windows zip is published, with the marker [`CONFIG`] describes.
+pub const ENABLED: bool = cfg!(windows);
 
 /// Where the release files are.
 const DOWNLOADS: &str = "https://github.com/crmne/spotifast/releases/download";
@@ -55,10 +54,15 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     // checksums.txt lists them (#737): an AppImage replaces itself with the
     // next one.
     appimage: true,
+    // `laguna-player-portable.txt` beside the executable says a copy may
+    // replace itself. The name differs from the one fastframe-dirs looks
+    // for, so settings stay in the user's folders, not beside the program,
+    // where they would go along when someone passes the folder on.
+    legacy_names: &["laguna-player"],
     ..UpdateConfig::new(
-        "crmne/spotifast",
+        "raidriar33/laguna",
         "Laguna",
-        "spotifast",
+        "laguna",
         env!("CARGO_PKG_VERSION"),
     )
 };
