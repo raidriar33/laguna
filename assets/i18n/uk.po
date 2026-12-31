@@ -3017,6 +3017,31 @@ msgstr "Оновлення…"
 msgid "Refresh"
 msgstr "Оновити"
 
+#: src/ui/collection.rs:848
+msgctxt "column heading"
+msgid "TITLE"
+msgstr "НАЗВА"
+
+#: src/ui/collection.rs:849
+msgctxt "column heading"
+msgid "ALBUM"
+msgstr "АЛЬБОМ"
+
+#: src/ui/collection.rs:850
+msgctxt "column heading"
+msgid "ADDED BY"
+msgstr "ХТО ДОДАВ"
+
+#: src/ui/collection.rs:851
+msgctxt "column heading"
+msgid "DATE ADDED"
+msgstr "ДОДАНО"
+
+#: src/ui/collection.rs:852
+msgctxt "column heading"
+msgid "PLAYS"
+msgstr "ПРОСЛУХОВУВАННЯ"
+
 #: src/ui/collection.rs:846
 msgctxt "column heading"
 msgid "ARTIST"

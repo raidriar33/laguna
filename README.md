@@ -1,17 +1,20 @@
-<p align="center"><img src="media/home.png" alt="Laguna: home page with glass panels, library, queue and player" width="860"></p>
+<p align="center"><img src="media/logo.svg" alt="" width="96"></p>
 
 <h1 align="center">Laguna</h1>
+
+<p align="center"><b>English</b> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a></p>
+
+<p align="center"><img src="media/home.png" alt="Laguna: home page with glass panels, library, queue and player" width="860"></p>
 
 <p align="center"><strong>A liquid-glass music player for Spotify, written in Rust.</strong><br>
 Real GPU refraction, no browser engine. For Windows 11.</p>
 
 <p align="center">
-  <a href="https://github.com/vibecodegamemega-design/laguna/releases"><strong>Download</strong></a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="README.ru.md">Русская версия</a>
+  <a href="https://github.com/raidriar33/laguna/releases"><strong>Download</strong></a> ·
+  <a href="#getting-started">Getting started</a>
 </p>
 
-> **Early version (0.1.0).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/vibecodegamemega-design/laguna/issues) if something breaks.
+> **Early version (0.1.1).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
 
 > Laguna is an unofficial, independent project. It is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.
 
@@ -30,6 +33,7 @@ The screenshots show demo data.
 - **Your music.** Playlists, liked songs, albums, artists, podcasts, search, queue and lyrics.
 - **Full controls.** Play, pause, seek, skip, volume, shuffle, repeat, media keys and Spotify Connect devices.
 - **Quiet when idle.** Laguna paints only when something changes.
+- **Languages.** English, Ukrainian, Russian and more; Laguna follows Windows, or choose in Settings.
 - **Command line.** `Laguna.exe play-pause`, `next`, `volume 30`, `now-playing` and more; see `Laguna.exe --help`.
 
 Laguna does not block ads, bypass Premium or download songs.
@@ -54,7 +58,7 @@ Expect more memory once your library and covers are loaded.
 
 ## Getting started
 
-**1. Download.** Get the zip from [Releases](https://github.com/vibecodegamemega-design/laguna/releases), unpack it and run `Laguna.exe`. The program is not code-signed, so Windows SmartScreen may warn you. You can compare the SHA-256 in the release notes, or build it yourself.
+**1. Download.** Get the zip from [Releases](https://github.com/raidriar33/laguna/releases), unpack it and run `Laguna.exe`. The program is not code-signed, so Windows SmartScreen may warn you. You can compare the SHA-256 in the release notes, or build it yourself.
 
 **2. Get a Client ID** (once, about two minutes).
 
@@ -85,7 +89,7 @@ Expect more memory once your library and covers are loaded.
 You need [Rust](https://rustup.rs) 1.98 and the Visual Studio 2022 C++ build tools.
 
 ```powershell
-git clone https://github.com/vibecodegamemega-design/laguna
+git clone https://github.com/raidriar33/laguna
 cd laguna
 cargo build --release
 ```
@@ -104,7 +108,7 @@ Laguna is based on **[Spotifast](https://github.com/crmne/spotifast)** by Carmin
 
 Also used: [librespot](https://github.com/librespot-org/librespot), [egui](https://www.egui.rs), [fastframe](https://fastframe.dev), [Inter](https://rsms.me/inter/), [Noto Emoji](https://github.com/googlefonts/noto-emoji) and [Lucide](https://lucide.dev) icons.
 
-Laguna was made with AI help: the code with Claude, the glass optics and colours with ChatGPT.
+Laguna was made with AI help: the code with Claude, the logo and the glass optics and colours with ChatGPT.
 
 ## Licence
 

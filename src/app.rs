@@ -6791,7 +6791,7 @@ impl App {
                 MenuCommand::ToggleMute => (Action::ToggleMute, false),
                 MenuCommand::CheckForUpdates => (Action::CheckForUpdates, false),
                 MenuCommand::OpenRepo => (
-                    Action::OpenUrl("https://github.com/vibecodegamemega-design/laguna".into()),
+                    Action::OpenUrl("https://github.com/raidriar33/laguna".into()),
                     false,
                 ),
                 MenuCommand::Home => (Action::Open(Page::Home), true),

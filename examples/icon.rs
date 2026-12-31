@@ -1,10 +1,17 @@
 //! Writes the executable's icon, drawn by the app itself, as an .ico of PNGs:
 //! `cargo run --example icon -- packaging/windows/laguna.ico`
+//! A path ending in .png gets one 1024-pixel picture instead.
 
 use std::io::Cursor;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args().nth(1).ok_or("give the path to write")?;
+    if path.ends_with(".png") {
+        let picture = image::RgbaImage::from_raw(1024, 1024, spotifast::util::app_icon_rgba(1024))
+            .ok_or("a picture of the wrong size")?;
+        picture.save_with_format(path, image::ImageFormat::Png)?;
+        return Ok(());
+    }
     let sizes = [16usize, 20, 24, 32, 40, 48, 64, 128, 256];
     let mut pictures = Vec::new();
     for size in sizes {

@@ -237,16 +237,15 @@ pub fn open_spotify_url(uri: &str) -> Option<String> {
     Some(format!("https://open.spotify.com/{kind}/{id}"))
 }
 
-/// The menu-bar shape for macOS: the circle with the play triangle punched
+/// The menu-bar shape for macOS: the disc with the wave punched
 /// out. macOS template images use only the alpha channel and paint the
 /// shape themselves, black in a light menu bar and white in a dark one.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
-    let mut rgba = mark_rgba(size, false);
+    let mut rgba = mark_rgba(size);
     for pixel in rgba.as_chunks_mut::<4>().0 {
-        // The triangle is the dark colour; make it a hole instead.
-        if pixel[1] < 128 {
-            pixel[3] = 0;
-        }
+        // The wave is white; the whiter the pixel, the more of a hole it is.
+        let white = (u32::from(pixel[0]).saturating_sub(30) * 255 / 225).min(255);
+        pixel[3] = (u32::from(pixel[3]) * (255 - white) / 255) as u8;
         pixel[0] = 0;
         pixel[1] = 0;
         pixel[2] = 0;
@@ -259,92 +258,46 @@ pub fn tray_template_rgba(size: usize) -> Vec<u8> {
 ///
 /// `examples/icon.rs` writes the executable's icon from it.
 pub fn app_icon_rgba(size: usize) -> Vec<u8> {
-    mark_rgba(size, true)
+    mark_rgba(size)
 }
 
-/// Mixes two colours, `t` of the way from `a` to `b`.
-fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    let t = t.clamp(0.0, 1.0);
-    [
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-    ]
-}
-
-/// How far `p` is from the triangle `a`, `b`, `c`: zero inside it.
-fn triangle_distance(p: (f32, f32), a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> f32 {
-    let edge = |a: (f32, f32), b: (f32, f32)| {
-        let (ex, ey) = (b.0 - a.0, b.1 - a.1);
-        let (px, py) = (p.0 - a.0, p.1 - a.1);
-        let along = ((px * ex + py * ey) / (ex * ex + ey * ey)).clamp(0.0, 1.0);
-        let (dx, dy) = (px - ex * along, py - ey * along);
-        ((dx * dx + dy * dy).sqrt(), ex * py - ey * px)
+/// Laguna's mark: a blue disc with a play triangle that a lagoon's wave curls
+/// into. Drawn from the same outline as `media/logo.svg`, 1024 units a side.
+fn mark_rgba(size: usize) -> Vec<u8> {
+    use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Transform};
+    let Some(mut pixmap) = Pixmap::new(size as u32, size as u32) else {
+        return vec![0; size * size * 4];
     };
-    let (d1, s1) = edge(a, b);
-    let (d2, s2) = edge(b, c);
-    let (d3, s3) = edge(c, a);
-    let inside = (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0);
-    if inside { 0.0 } else { d1.min(d2).min(d3) }
-}
-
-/// Laguna's mark on a 128-unit square: a drop of glass with rounded-square
-/// sides, a lagoon's wave across it and a play triangle over both.
-/// `polished` adds the wave and the light; without it the mark is one flat
-/// colour with a dark triangle.
-fn mark_rgba(size: usize, polished: bool) -> Vec<u8> {
-    const FLAT: [f32; 3] = [79.0, 216.0, 232.0];
-    const INK: [f32; 3] = [11.0, 14.0, 22.0];
-    let mut rgba = vec![0u8; size * size * 4];
     // The mark keeps two pixels of margin, so its edge is never clipped.
-    let unit = (size as f32 / 2.0 - 2.0) / 62.0;
-    let origin = size as f32 / 2.0 - 64.0 * unit;
-    for y in 0..size {
-        for x in 0..size {
-            // The pixel's centre in the mark's own units, from the middle.
-            let u = (x as f32 + 0.5 - origin) / unit - 64.0;
-            let v = (y as f32 + 0.5 - origin) / unit - 64.0;
-            // A superellipse: rounder than a square, squarer than a disc.
-            let distance = ((u / 62.0).abs().powf(4.4) + (v / 62.0).abs().powf(4.4)).powf(1.0 / 4.4);
-            let depth = (1.0 - distance) * 62.0;
-            let coverage = (depth * unit + 0.5).clamp(0.0, 1.0);
-            if coverage <= 0.0 {
-                continue;
-            }
-            let mut colour = FLAT;
-            if polished {
-                let down = (v + 62.0) / 124.0;
-                colour = mix([126.0, 240.0, 228.0], [38.0, 132.0, 240.0], down);
-                // The water, deeper under each crest.
-                for (level, swing, phase, tone) in [
-                    (4.0, 9.0, 0.6, [34.0, 112.0, 236.0]),
-                    (24.0, 8.0, 2.7, [58.0, 58.0, 206.0]),
-                ] {
-                    let crest = level + swing * (u / 62.0 * 2.6 + phase).sin();
-                    let under = ((v - crest) * unit + 0.5).clamp(0.0, 1.0);
-                    colour = mix(colour, tone, under * 0.72);
-                    let foam = (1.0 - ((v - crest).abs() / 1.6)).clamp(0.0, 1.0);
-                    colour = mix(colour, [226.0, 252.0, 255.0], foam * 0.55);
-                }
-                // The glass's rim: bright at the top left and bottom right.
-                let facing = ((-u - v) / 88.0).clamp(-1.0, 1.0);
-                let rim = (1.0 - (depth - 2.2).abs() / 2.4).clamp(0.0, 1.0);
-                let light = 0.18 + 0.72 * if facing > 0.0 { facing } else { -0.55 * facing };
-                colour = mix(colour, [255.0; 3], rim * light);
-                let glow = (1.0 - depth / 22.0).clamp(0.0, 1.0).powi(2);
-                colour = mix(colour, [255.0; 3], glow * 0.22 * facing.max(0.0));
-            }
-            let triangle = triangle_distance((u, v), (-13.8, -20.5), (-13.8, 20.5), (23.1, 0.0));
-            let glyph = ((5.0 - triangle) * unit + 0.5).clamp(0.0, 1.0);
-            colour = mix(colour, if polished { [255.0; 3] } else { INK }, glyph);
-            let index = (y * size + x) * 4;
-            rgba[index] = colour[0].round() as u8;
-            rgba[index + 1] = colour[1].round() as u8;
-            rgba[index + 2] = colour[2].round() as u8;
-            rgba[index + 3] = (coverage * 255.0) as u8;
-        }
+    let scale = (size as f32 - 4.0).max(1.0) / 1024.0;
+    let place = Transform::from_scale(scale, scale).post_translate(2.0, 2.0);
+    let mut paint = Paint::default();
+    paint.set_color(Color::from_rgba8(30, 139, 255, 255));
+    if let Some(disc) = PathBuilder::from_circle(512.0, 512.0, 512.0) {
+        pixmap.fill_path(&disc, &paint, FillRule::Winding, place, None);
     }
-    rgba
+    let mut wave = PathBuilder::new();
+    wave.move_to(324.0, 288.0);
+    wave.quad_to(324.0, 199.0, 405.0, 244.0);
+    wave.line_to(785.0, 458.0);
+    wave.quad_to(871.0, 506.0, 785.0, 557.0);
+    wave.line_to(463.0, 746.0);
+    wave.cubic_to(368.0, 802.0, 264.0, 766.0, 211.0, 679.0);
+    wave.cubic_to(316.0, 712.0, 409.0, 668.0, 449.0, 604.0);
+    wave.cubic_to(500.0, 523.0, 418.0, 468.0, 324.0, 541.0);
+    wave.close();
+    if let Some(wave) = wave.finish() {
+        paint.set_color(Color::WHITE);
+        pixmap.fill_path(&wave, &paint, FillRule::Winding, place, None);
+    }
+    pixmap
+        .pixels()
+        .iter()
+        .flat_map(|pixel| {
+            let colour = pixel.demultiply();
+            [colour.red(), colour.green(), colour.blue(), colour.alpha()]
+        })
+        .collect()
 }
 
 pub fn greeting(locale: Locale) -> Cow<'static, str> {
@@ -481,37 +434,26 @@ mod tests {
         ]
     }
 
-    /// The icon wears the polished disc at every size, and the tray
-    /// template keeps its punched-out triangle.
+    /// The icon is the blue disc with the white wave at every size, and the
+    /// tray template has the wave punched out.
     #[test]
-    fn the_icon_is_polished_at_every_size() {
-        // #given the icon at a dock size and at a tray size
-        let (large, small) = (app_icon_rgba(128), app_icon_rgba(32));
+    fn the_icon_is_the_blue_disc_with_the_wave() {
+        for size in [32, 128, 256] {
+            // #given the icon at a tray, a dock and a large size
+            let icon = app_icon_rgba(size);
 
-        // #then the glass rim catches the light above the face
-        let rim = pixel(&large, 128, 64, 6);
-        let face = pixel(&large, 128, 64, 20);
-        assert!(
-            rim[1] > face[1],
-            "rim {rim:?} should be lighter than face {face:?}"
-        );
-        // #and a lit top fading to a deeper bottom
-        let low = pixel(&large, 128, 64, 108);
-        assert!(face[1] > low[1]);
-
-        // #and both carry the white triangle, a little right of centre
-        for (icon, size) in [(&large, 128), (&small, 32)] {
-            let centre = pixel(icon, size, size / 2 + size / 16, size / 2);
-            assert!(centre[1] > 200, "triangle missing at {size}: {centre:?}");
+            // #then the disc is blue above the wave
+            assert_eq!(pixel(&icon, size, size / 2, size / 10), [30, 139, 255, 255]);
+            // #and the wave is white in its middle
+            assert_eq!(pixel(&icon, size, size * 5 / 8, size / 2), [255; 4]);
+            // #and the corners stay clear
+            assert_eq!(pixel(&icon, size, 1, 1)[3], 0);
         }
 
-        // #and the corners stay clear
-        assert_eq!(pixel(&large, 128, 1, 1)[3], 0);
-
-        // #and the menu-bar template is the disc with the triangle cut out
+        // #and the menu-bar template is the disc with the wave cut out
         let template = tray_template_rgba(44);
-        assert_eq!(pixel(&template, 44, 24, 22)[3], 0);
-        assert_eq!(pixel(&template, 44, 8, 22), [0, 0, 0, 255]);
+        assert_eq!(pixel(&template, 44, 27, 22)[3], 0);
+        assert_eq!(pixel(&template, 44, 6, 22), [0, 0, 0, 255]);
     }
 
     #[test]

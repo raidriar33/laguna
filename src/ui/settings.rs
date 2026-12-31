@@ -3159,7 +3159,7 @@ mod tests {
         assert_eq!(
             RELEASE_NOTES_URL,
             format!(
-                "https://github.com/vibecodegamemega-design/laguna/releases/tag/v{}",
+                "https://github.com/raidriar33/laguna/releases/tag/v{}",
                 env!("CARGO_PKG_VERSION")
             )
         );
