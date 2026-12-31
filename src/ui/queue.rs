@@ -50,12 +50,18 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .frame(super::glass_frame(12, 12, 6, 12));
     let response = panel.show(ui, |ui| {
-        super::panel_glass(app, ui, "queue-panel", [12.0, 12.0, 6.0, 12.0]);
         let window_controls = super::window_controls_reservation(
             ui.ctx(),
             app.show_queue_panel,
             app.show_lyrics_panel,
             ui.available_width(),
+        );
+        super::panel_glass(
+            app,
+            ui,
+            "queue-panel",
+            [12.0, 12.0, 6.0, 12.0],
+            window_controls.queue_top,
         );
         ui.add_space(window_controls.queue_top);
         // Measure buttons first and give the remaining width to the chips.

@@ -35,10 +35,16 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .frame(super::glass_frame(12, 12, 6, 12));
     let response = panel.show(ui, |ui| {
-        super::panel_glass(app, ui, "friends-panel", [12.0, 12.0, 6.0, 12.0]);
         // The panel sits where the Queue would, under the same controls.
         let window_controls =
             super::window_controls_reservation(ui.ctx(), true, false, ui.available_width());
+        super::panel_glass(
+            app,
+            ui,
+            "friends-panel",
+            [12.0, 12.0, 6.0, 12.0],
+            window_controls.queue_top,
+        );
         ui.add_space(window_controls.queue_top);
         let mut close = false;
         egui::Sides::new().shrink_left().show(

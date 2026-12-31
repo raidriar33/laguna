@@ -142,6 +142,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 .radius(28.0)
                 .shape(ui.ctx(), shown.response.rect);
             card_ui.painter().set(behind, glass);
+            language(app, ui, rect);
             ui.painter().text(
                 pos2(rect.center().x, rect.bottom() - 24.0),
                 egui::Align2::CENTER_BOTTOM,
@@ -155,6 +156,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                 palette.dim,
             );
         });
+}
+
+/// The language, in the window's corner: the settings are behind the sign-in.
+fn language(app: &mut App, ui: &mut egui::Ui, window: Rect) {
+    let top = theme::titlebar_inset(ui.ctx()) + super::linux_left_controls_inset(ui.ctx());
+    let mut corner = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(Rect::from_min_size(
+                window.min + Vec2::new(16.0, 8.0 + top),
+                Vec2::new(190.0, 30.0),
+            ))
+            .layout(Layout::left_to_right(Align::Center)),
+    );
+    theme::icon(&mut corner, theme::Icon::Globe, 16.0, app.palette.secondary);
+    super::settings::language_picker(app, &mut corner, true);
 }
 
 /// What Spotify's refusal means, and what to do about it.

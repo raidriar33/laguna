@@ -1631,7 +1631,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &needle,
                 &appearance,
                 &appearance_rows[1],
-                |ui| language_picker(app, ui),
+                |ui| language_picker(app, ui, false),
             );
             filtered_row(
                 ui,
@@ -2957,11 +2957,14 @@ fn pair_picker(app: &mut App, ui: &mut egui::Ui, base: fastframe_theme::Base, na
     });
 }
 
-fn language_picker(app: &mut App, ui: &mut egui::Ui) {
+/// `spoken` shows the language in use by its own name even while it follows
+/// the system, for someone who cannot read the one they were given.
+pub(super) fn language_picker(app: &mut App, ui: &mut egui::Ui, spoken: bool) {
     let locale = app.locale;
     let system = pgettext(locale, "language", "System");
     let current = app.settings.language;
     let selected = match current {
+        LanguageChoice::System if spoken => locale.native_name().into(),
         LanguageChoice::System => system.clone(),
         LanguageChoice::Locale(chosen) => chosen.native_name().into(),
     };

@@ -519,16 +519,18 @@ pub(crate) fn glass_frame(left: i8, right: i8, top: i8, bottom: i8) -> Frame {
 }
 
 /// Paints the glass of the panel `ui` is the content of, whose frame is
-/// [`glass_frame`] with the same margins.
+/// [`glass_frame`] with the same margins. `controls` is the room the window's
+/// own buttons take above it; the panel starts under them.
 pub(crate) fn panel_glass(
     app: &App,
     ui: &mut egui::Ui,
     slot: &'static str,
     [left, right, top, bottom]: [f32; 4],
+    controls: f32,
 ) {
     let content = ui.max_rect();
     let rect = Rect::from_min_max(
-        content.min - vec2(left, top),
+        content.min - vec2(left, top) + vec2(0.0, (controls - GLASS_GAP).max(0.0)),
         content.max + vec2(right, bottom),
     );
     let shown = appeared(ui.ctx(), slot, slot);

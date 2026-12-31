@@ -589,6 +589,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ui,
             "sidebar",
             [12.0, 8.0, f32::from(top), 8.0],
+            0.0,
         );
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
