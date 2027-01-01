@@ -14,7 +14,7 @@ Real GPU refraction, no browser engine. For Windows 11.</p>
   <a href="#getting-started">Getting started</a>
 </p>
 
-> **Early version (0.2.1).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
+> **Early version (0.2.2).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
 
 > Laguna is an unofficial, independent project. It is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.
 
@@ -51,10 +51,10 @@ One laptop (Ryzen 7 7735HS, Windows 11), the release build on the sign-in screen
 | | |
 |---|---|
 | Launch to first frame | 0.76–0.95 s |
-| Memory in Task Manager | 66 MB |
+| Memory in Task Manager, 24 s after the start | about 5 MB (93 MB while it starts) |
 | Processor at rest | 0% over 20 s |
 
-Expect more memory once your library and covers are loaded.
+With the demo library open, 0.2.2 rests at about 15 MB and scrolls at about 22 MB. Most of what starting up takes belongs to the graphics driver; Laguna hands it back to Windows after 12 seconds. The reserved (committed) memory stays at 130–150 MB, and your own library may need more.
 
 ## Requirements
 
