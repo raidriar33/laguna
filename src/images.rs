@@ -1017,6 +1017,22 @@ impl LyricsBackdrop {
         self.texture.as_ref()
     }
 
+    #[cfg(test)]
+    pub(crate) fn hold_for_tests(&mut self, ctx: &egui::Context, uri: &str) {
+        self.uri = Some(uri.to_owned());
+        self.requested = true;
+        self.texture = Some(ctx.load_texture(
+            "backdrop-test",
+            egui::ColorImage::filled([1, 1], egui::Color32::WHITE),
+            egui::TextureOptions::LINEAR,
+        ));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn holds_texture(&self) -> bool {
+        self.texture.is_some()
+    }
+
     /// Whether the backdrop last handed out fills its whole picture. A
     /// cover with see-through parts, as a local file can carry, shows
     /// whatever is painted behind it through them.

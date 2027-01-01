@@ -2060,6 +2060,8 @@ impl App {
         ctx.add_image_loader(std::sync::Arc::new(self.backend.art().scaler()));
         // The covers the last window's egui held are gone with it.
         self.backend.art().forget_textures();
+        self.lyrics_backdrop = Default::default();
+        self.softened_covers = Default::default();
         ctx.set_theme(self.theme_preference());
         self.applied_dark = None;
         self.forget_skin_textures();
@@ -2069,6 +2071,7 @@ impl App {
         } else {
             crate::hyprland::keep_borders();
         }
+        crate::trim::after(crate::trim::AFTER_OPENING);
         self.window_hidden = false;
         self.hide_intent = false;
         self.wants_show = false;
@@ -2144,6 +2147,10 @@ impl App {
     /// The window is gone but the process stays: audio, the tray, and the
     /// media controls keep running until Show or Quit.
     pub fn window_gone(&mut self) {
+        // Made for the window that closed; the next one makes its own.
+        self.lyrics_backdrop = Default::default();
+        self.softened_covers = Default::default();
+        crate::trim::after(crate::trim::AFTER_CLOSING);
         self.forget_skin_textures();
         self.window_hidden = true;
         self.hide_intent = false;
@@ -7198,6 +7205,8 @@ impl App {
         if let Some(focused) = focused {
             if focused && !self.window_focused {
                 self.rootlist_wanted = true;
+            } else if !focused && self.window_focused {
+                crate::trim::after(crate::trim::AFTER_LEAVING);
             }
             self.window_focused = focused;
         }
@@ -36255,6 +36264,23 @@ mod tests {
         app.actions.push(Action::SetLyricsFullscreen(false));
         app.apply_actions(&ctx);
         assert!(app.plain_milkdrop_wanted(), "back with the backdrop gone");
+    }
+
+    /// A texture belongs to the window it was made in: painted in the next one
+    /// it is missing, and the backdrop stayed bare until the song changed.
+    #[test]
+    fn a_reopened_window_makes_its_backdrop_anew() {
+        let mut app = test_app("reopened-backdrop");
+        let old = egui::Context::default();
+        let uri = "https://i.scdn.co/image/backdrop";
+        app.lyrics_backdrop.hold_for_tests(&old, uri);
+        assert!(app.lyrics_backdrop.holds_texture());
+        app.attach(&egui::Context::default());
+        assert!(!app.lyrics_backdrop.holds_texture());
+        app.lyrics_backdrop.hold_for_tests(&old, uri);
+        app.window_gone();
+        assert!(!app.lyrics_backdrop.holds_texture());
+        app.backend.shutdown();
     }
 
     /// In the main window the key flips the backdrop and it is remembered; a

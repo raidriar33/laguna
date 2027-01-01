@@ -513,8 +513,21 @@ impl LikedSongs {
         self.server.fail(error);
     }
 
+    /// Now, or right after the newest save made here: songs saved together
+    /// can fall into one tick of the clock and would lose their order.
+    fn next_save_time(&self) -> jiff::Timestamp {
+        let now = jiff::Timestamp::now();
+        self.changes
+            .values()
+            .filter_map(|change| track_timestamp(&change.item))
+            .max()
+            .and_then(|latest| latest.checked_add(jiff::SignedDuration::from_nanos(1)).ok())
+            .map_or(now, |after| after.max(now))
+    }
+
     pub fn change(&mut self, uri: String, saved: bool, track: Track) {
         self.synced = None;
+        let now = self.next_save_time();
         let (item, server_origin) = self
             .server
             .loaded()
@@ -528,7 +541,7 @@ impl LikedSongs {
             .unwrap_or_else(|| {
                 (
                     SavedTrack {
-                        added_at: Some(jiff::Timestamp::now().to_string()),
+                        added_at: Some(now.to_string()),
                         track,
                     },
                     false,
@@ -656,7 +669,8 @@ impl LikedSongs {
             }
         }
         removed.sort_unstable();
-        additions.sort_by(|a, b| b.added_at.cmp(&a.added_at));
+        // As times: in text a shorter fraction sorts after a longer one.
+        additions.sort_by_key(|item| std::cmp::Reverse(track_timestamp(item)));
         let shift = Shift {
             added: additions.len() as u32,
             removed,
@@ -797,6 +811,25 @@ mod tests {
             },
             ..Default::default()
         }
+    }
+
+    /// Songs saved in one go stay in order, whatever the clock reads.
+    #[test]
+    fn songs_saved_at_once_show_the_last_one_first() {
+        let mut liked = LikedSongs::default();
+        // Names sort against the order of saving, so a tie would show.
+        let uris: Vec<String> = (0..300).map(|n| format!("spotify:track:{n:03}")).collect();
+        for uri in &uris {
+            let track = Track {
+                uri: uri.clone(),
+                ..Default::default()
+            };
+            liked.change(uri.clone(), true, track);
+        }
+        let mut view = PagedList::default();
+        liked.sync_view(&mut view);
+        let shown = view.items.iter().map(|item| &item.track.uri);
+        assert!(shown.eq(uris.iter().rev()));
     }
 
     fn page(offset: u32, count: u32, total: u32) -> Page<SavedTrack> {

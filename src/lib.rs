@@ -62,6 +62,7 @@ pub mod system_fonts;
 pub mod terminate;
 pub mod theme;
 pub mod thumbbar;
+pub mod trim;
 pub mod ui;
 pub mod updates;
 pub mod util;

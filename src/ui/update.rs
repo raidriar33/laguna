@@ -33,6 +33,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         });
     egui::Window::new(title.as_ref())
         .id(egui::Id::unique("spotifast-update"))
+        // Above the player bar, which a click raises over its own layer.
+        .order(egui::Order::Foreground)
         .title_bar(false)
         .resizable(false)
         .auto_sized()
