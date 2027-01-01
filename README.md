@@ -14,7 +14,7 @@ Real GPU refraction, no browser engine. For Windows 11.</p>
   <a href="#getting-started">Getting started</a>
 </p>
 
-> **Early version (0.2.2).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a live account has not been fully tested yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
+> **Early version (0.2.2).** The interface, the sign-in screen and the unit tests have been checked. Playing music with a real account works on one PC; others have not been tried yet. Please [open an issue](https://github.com/raidriar33/laguna/issues) if something breaks.
 
 > Laguna is an unofficial, independent project. It is not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB.
 
