@@ -1,5 +1,6 @@
 //! Window layout: panels, overlays, keyboard shortcuts.
 
+use std::hash::{Hash as _, Hasher as _};
 use std::sync::Arc;
 
 pub mod artist;
@@ -101,6 +102,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     backdrop(app, ui);
     if app.lyrics_fullscreen.is_some() {
+        // Its own picture covers the backdrop, and it moves.
+        crate::glass::set_ground(ui.ctx(), None);
         lyrics::fullscreen(app, ui);
     } else {
         if app.settings.sidebar_visible {
@@ -378,8 +381,13 @@ pub(crate) fn backdrop(app: &mut App, ui: &egui::Ui) {
         (false, false) => 0.22,
         (false, true) => 0.10,
     };
+    // Everything that shows in the pixels below goes in here.
+    let mut look = std::hash::DefaultHasher::new();
+    (palette.window, palette.accent, palette.dark).hash(&mut look);
     if let Some(image) = image {
         let (previous, shown) = crossfade(ui.ctx(), &image);
+        let previous_id = previous.as_ref().map(|texture| texture.id());
+        (image.id(), previous_id, shown.to_bits()).hash(&mut look);
         let [top, bottom] = if palette.dark { [112, 74] } else { [255, 255] };
         for (texture, light) in [(previous, 1.0), (Some(image), shown)] {
             let Some(texture) = texture else { continue };
@@ -404,6 +412,7 @@ pub(crate) fn backdrop(app: &mut App, ui: &egui::Ui) {
         let center = rect.min + rect.size() * vec2(x, y);
         painter.add(glow(center, short * size, color.gamma_multiply(strength)));
     }
+    crate::glass::set_ground(ui.ctx(), Some(look.finish()));
 }
 
 /// How long the backdrop takes to cross over to the next song's.
@@ -535,6 +544,7 @@ pub(crate) fn panel_glass(
     );
     let shown = appeared(ui.ctx(), slot, slot);
     crate::glass::Glass::panel(&app.palette)
+        .still(slot)
         .opacity(shown)
         .paint(ui, rect);
     ui.multiply_opacity(shown);
